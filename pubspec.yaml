@@ -1,18 +1,26 @@
 name: fazlaka
-description: Fazlaka Hotspot
+description: FAZLAKA ELITE - Offline Retail, Wallets, Machines & MikroTik Management System
 publish_to: 'none'
 version: 1.0.0+1
+
 environment:
   sdk: '>=3.0.0 <4.0.0'
+
 dependencies:
   flutter:
     sdk: flutter
-  shared_preferences: ^2.2.2
-  crypto: ^3.0.8
-  flutter_bluetooth_serial_plus: ^0.5.7
-  permission_handler: ^11.3.0
+  cupertino_icons: ^1.0.8
+  sqflite: ^2.4.1
+  path: ^1.9.0
+  shared_preferences: ^2.3.3
+  crypto: ^3.0.5
+  local_auth: ^2.3.0
+  image: ^4.3.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_lints: ^5.0.0
+
 flutter:
   uses-material-design: true
