@@ -11,7 +11,7 @@ class MikrotikService {
     required this.username,
     required this.password,
     this.defaultProfile = '2GB',
-    this.defaultBytesLimit = 2000000000, // 2 جيجا (أساس 1000 ميجا/جيجا)
+    this.defaultBytesLimit = 2000000000,
   });
 
   final String host;
@@ -26,14 +26,12 @@ class MikrotikService {
 
   bool get isConnected => _socket != null;
 
-  /// توليد كارت مكون من 7 أرقام فقط بدون باسورد
   String generateSevenDigitCard() {
     final rand = Random.secure();
     final number = 1000000 + rand.nextInt(9000000);
     return number.toString();
   }
 
-  /// الاتصال بالميكروتك والمصادقة (يدعم تحدي MD5 القديم والحديث)
   Future<void> connect({Duration timeout = const Duration(seconds: 6)}) async {
     await disconnect();
 
@@ -86,7 +84,6 @@ class MikrotikService {
     }
   }
 
-  /// إنشاء كارت هوت سبوت جديد (7 أرقام، باسورد فارغ، باقة 2 جيجا افتراضياً)
   Future> createHotspotCard({
     String? cardCode,
     String? profile,
@@ -123,7 +120,6 @@ class MikrotikService {
     };
   }
 
-  /// جلب مستخدمي الهوت سبوت
   Future<List>> getHotspotUsers() async {
     final resp = await _sendSentence(['/ip/hotspot/user/print']);
     _ensureNoTrap(resp);
@@ -149,7 +145,6 @@ class MikrotikService {
     return users;
   }
 
-  /// تعطيل أو حذف مستخدم هوت سبوت حسب الـ id أو الاسم
   Future<void> disableUser(String idOrName) async {
     final resp = await _sendSentence([
       '/ip/hotspot/user/set',
@@ -178,7 +173,7 @@ class MikrotikService {
       payload.addAll(_encodeLength(bytes.length));
       payload.addAll(bytes);
     }
-    payload.add(0); // نهاية الجملة
+    payload.add(0);
 
     _buffer.clear();
     _socket!.add(payload);
@@ -206,7 +201,6 @@ class MikrotikService {
         } else {
           words.add(word);
           if (word == '!done' || word == '!fatal') {
-            // قراءة الكلمة الفارغة الختامية إن وجدت
             if (_buffer.isNotEmpty && _buffer.first == 0) {
               _buffer.removeAt(0);
             }
