@@ -28,7 +28,6 @@ class DbService {
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    // 1. المحافظ الإلكترونية (مع الليمت الشهري والرصيد)
     await db.execute('''
       CREATE TABLE wallets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,7 +42,6 @@ class DbService {
       )
     ''');
 
-    // 2. مكن الدفع الإلكتروني
     await db.execute('''
       CREATE TABLE machines (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,7 +51,6 @@ class DbService {
       )
     ''');
 
-    // 3. المنتجات والمخزون
     await db.execute('''
       CREATE TABLE products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -66,7 +63,6 @@ class DbService {
       )
     ''');
 
-    // 4. سيريالات المنتجات المتاحة أو المباعة
     await db.execute('''
       CREATE TABLE product_serials (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,7 +75,6 @@ class DbService {
       )
     ''');
 
-    // 5. سجل العمليات الموحد (كروت / محافظ / مكن / منتجات / سداد ديون)
     await db.execute('''
       CREATE TABLE transactions_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,7 +93,6 @@ class DbService {
       )
     ''');
 
-    // 6. سجل الديون والسداد الجزئي
     await db.execute('''
       CREATE TABLE debts (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,7 +109,6 @@ class DbService {
       )
     ''');
 
-    // 7. دفعات سداد الديون
     await db.execute('''
       CREATE TABLE debt_payments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,7 +122,6 @@ class DbService {
       )
     ''');
 
-    // 8. المصروفات اليومية والشهرية
     await db.execute('''
       CREATE TABLE expenses (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -143,7 +135,6 @@ class DbService {
       )
     ''');
 
-    // 9. التقفيلات اليومية والشهرية
     await db.execute('''
       CREATE TABLE closings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -163,7 +154,6 @@ class DbService {
       )
     ''');
 
-    // إضافة ماكينة افتراضية لتسهيل البدء
     await db.insert('machines', {
       'name': 'ماكينة الدفع الرئيسية',
       'balance': 0.0,
@@ -176,7 +166,6 @@ class DbService {
     return '${now.year}-${now.month.toString().padLeft(2, '0')}';
   }
 
-  /// تصفير استخدام الشهر تلقائياً للمحافظ عند دخول شهر جديد
   Future<void> resetMonthlyLimitsIfNeeded(DatabaseExecutor exec) async {
     final currentMonth = _currentMonthKey();
     await exec.update(
@@ -191,7 +180,6 @@ class DbService {
     );
   }
 
-  /// إضافة محفظة إلكترونية
   Future<int> addWallet({
     required String name,
     String? phone,
@@ -214,10 +202,9 @@ class DbService {
     });
   }
 
-  /// تسجيل عملية محفظة (وارد / صادر) مع دعم الدفع الجزئي أو الآجل والربح
   Future<void> recordWalletOperation({
     required int walletId,
-    required String direction, // 'in' or 'out'
+    required String direction,
     required double amount,
     double commissionOrProfit = 0,
     double paidCash = 0,
@@ -251,11 +238,9 @@ class DbService {
       double nextUsedOut = usedOut;
 
       if (direction == 'in') {
-        // استلام على المحفظة: رصيد المحفظة يزيد
         nextBalance += amount;
         nextUsedIn += amount;
       } else if (direction == 'out') {
-        // تحويل/سحب من المحفظة: رصيد المحفظة يقل
         if (currentBalance < amount) {
           throw Exception('رصيد المحفظة غير كافٍ');
         }
@@ -277,8 +262,9 @@ class DbService {
       );
 
       final totalPaid = paidCash + commissionOrProfit;
-      final effectiveDeferred =
-          deferredAmount > 0 ? deferredAmount : (amount - totalPaid > 0 ? amount - totalPaid : 0.0);
+      final effectiveDeferred = deferredAmount > 0
+          ? deferredAmount
+          : (amount - totalPaid > 0 ? amount - totalPaid : 0.0);
 
       if (effectiveDeferred > 0) {
         await txn.insert('debts', {
@@ -314,10 +300,9 @@ class DbService {
     });
   }
 
-  /// تسجيل عملية ماكينة دفع (شحن رصيد / سداد فاتورة / ربح)
   Future<void> recordMachineOperation({
     required int machineId,
-    required String txType, // 'topup' or 'service_sale'
+    required String txType,
     required double amount,
     double profitAmount = 0,
     double paidCash = 0,
@@ -394,7 +379,6 @@ class DbService {
     });
   }
 
-  /// بيع منتج مع دعم السيريال والدفع الجزئي/الآجل وحساب الربح
   Future<int> recordProductSale({
     required int productId,
     required int quantity,
@@ -535,7 +519,6 @@ class DbService {
     });
   }
 
-  /// تسجيل بيع كارت ميكروتك (FAZLAKA WIFI)
   Future<void> recordWifiCardSale({
     required String cardCode,
     required double price,
@@ -585,7 +568,6 @@ class DbService {
     });
   }
 
-  /// تحصيل دفعة (جزئية أو كاملة) من دين قائم
   Future<void> collectDebtPayment({
     required int debtId,
     required double amount,
@@ -674,7 +656,6 @@ class DbService {
     });
   }
 
-  /// إضافة مصروف
   Future<int> addExpense({
     required String title,
     required double amount,
@@ -720,7 +701,6 @@ class DbService {
     });
   }
 
-  /// حساب ملخص الأصول والأرباح الحالية
   Future> getFinancialSummary({double drawerCash = 0}) async {
     final db = await database;
     await resetMonthlyLimitsIfNeeded(db);
@@ -770,9 +750,8 @@ class DbService {
     };
   }
 
-  /// حفظ تقفيل يومي أو شهري
   Future<int> saveClosing({
-    required String periodType, // 'daily' or 'monthly'
+    required String periodType,
     required String periodKey,
     required double expectedCash,
     required double actualCash,
