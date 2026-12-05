@@ -328,7 +328,7 @@ class _OperationsScreenState extends State<OperationsScreen> {
                           leading: const Icon(Icons.account_balance_wallet, color: FazlakaColors.gold),
                           title: Text('${w['name']} ${w['phone'] != null && w['phone'].toString().isNotEmpty ? '(${w['phone']})' : ''}'),
                           subtitle: Text(
-                            'الرصيد: ${bal.toStringAsFixed(2)} ج.م | صادر الشهر: ${usedOut.toStringAsFixed(0)} / ${limit.toStringAsFixed(0)}',
+                            'الرصيد: ${bal.toStringAsFixed(2)} ج.م | صادر الشهر: ${usedOut.toStringAsFixed(0)} /${limit.toStringAsFixed(0)}',
                           ),
                           trailing: const Icon(Icons.swap_horiz),
                           onTap: () => _showWalletTxDialog(w),
